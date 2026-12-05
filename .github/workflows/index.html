@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e85b9b">
+<title>Bangladesh Money Counter</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--pink:#e85b9b;--pink2:#fff0f7;--ink:#342532;--muted:#806d79;--line:#f2cadd;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#fff5fa,#fff 55%);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;color:var(--ink)}
+.wrap{max-width:620px;margin:auto;padding:18px 14px 34px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:44px;height:44px;border-radius:14px;background:var(--pink);color:white;display:grid;place-items:center;font-size:22px;font-weight:800;box-shadow:0 5px 14px #e85b9b44}
+h1{font-size:19px;margin:0}.sub{font-size:12px;color:var(--muted)}
+button{border:0;border-radius:12px;padding:11px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.lang{background:white;border:1px solid var(--line);color:var(--pink)}
+.datebox,.total,.history{background:white;border:1px solid var(--line);border-radius:18px;padding:15px;box-shadow:0 5px 18px #8d456010}
+.datebox{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.datebox strong{color:var(--pink);font-size:15px}
+.section-title{font-size:14px;font-weight:800;margin:16px 3px 9px}
+.note{display:grid;grid-template-columns:108px 1fr 86px;gap:10px;align-items:center;background:white;border:1px solid var(--line);border-radius:15px;padding:9px;margin:8px 0}
+.note-photo{width:100%;height:58px;object-fit:contain;border-radius:8px;background:#fff7fb;border:1px solid #edc4d7;display:block}
+.note-photo-wrap{position:relative;min-width:0}.note-photo-wrap small{display:block;text-align:center;font-size:9px;color:var(--muted);margin-top:2px}
+.note input{width:100%;min-width:0;border:1px solid #edc4d7;border-radius:10px;padding:12px 8px;font-size:17px;text-align:center;outline:none}
+.note input:focus{border-color:var(--pink);box-shadow:0 0 0 3px #e85b9b20}
+.amount{text-align:right;font-weight:750;font-size:13px;color:#8d4568;white-space:nowrap}
+.total{margin-top:15px;background:linear-gradient(135deg,#e85b9b,#d9468a);color:white;border:0;text-align:center;padding:18px}
+.total small{opacity:.9}.total strong{display:block;font-size:32px;margin-top:4px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.primary{background:var(--pink);color:white}.secondary{background:#fff0f7;color:#bd3478;border:1px solid var(--line)}
+.clear{grid-column:1/-1;background:#fff;border:1px solid #efb7cf;color:#a32d67}
+.history{margin-top:17px}.history-head{display:flex;justify-content:space-between;align-items:center}.history-head h2{font-size:16px;margin:0}
+.entry{padding:11px 0;border-bottom:1px solid #f7e1eb;font-size:13px}.entry:last-child{border:0}.entry strong{color:var(--pink)}
+.empty{color:var(--muted);font-size:13px;padding:12px 0}
+.notehint{font-size:11px;color:var(--muted);text-align:center;margin:12px 0}
+@media(max-width:390px){.note{grid-template-columns:94px 1fr 72px;gap:7px}.amount{font-size:11px}.note-photo{height:52px}.note input{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="brand"><div class="logo">৳</div><div><h1>Bangladesh Money Counter</h1><div class="sub" id="subtitle">বাংলাদেশি নোট গণনাকারী</div></div></div>
+ <button class="lang" id="langBtn">English</button>
+</header>
+<div class="datebox"><span id="dateLabel">আজকের তারিখ / Date</span><strong id="today"></strong></div>
+<div class="section-title" id="countTitle">নোটের সংখ্যা লিখুন</div>
+<div id="notes"></div>
+<div class="total"><small id="totalLabel">সর্বমোট টাকা / Grand Total</small><strong id="total">৳ ০</strong></div>
+<div class="actions">
+ <button class="primary" id="saveBtn">💾 সেভ করুন / Save</button>
+ <button class="secondary" id="jpgBtn">⬇ JPG ডাউনলোড</button>
+ <button class="clear" id="clearBtn">✕ সব ক্লিয়ার করুন / Clear All</button>
+</div>
+<div class="history">
+ <div class="history-head"><h2 id="historyTitle">সংরক্ষিত হিসাব / History</h2><button class="secondary" id="clearHistoryBtn" style="padding:7px 10px;font-size:12px">Clear History</button></div>
+ <div id="historyList" class="empty">এখনো কোনো হিসাব সংরক্ষণ করা হয়নি।</div>
+</div>
+<div class="notehint" id="hint">আপনার হিসাব এই মোবাইলের ব্রাউজারেই সংরক্ষিত থাকবে।</div>
+</div>
+<script>
+const values=[1000,500,200,100,50,20,10,5,2];
+// Thumbnail references matching the banknote examples shown to the user. Requires internet access.
+const noteImages={
+1000:'https://i.ebayimg.com/images/g/McoAAOSwsR5kgOwC/s-l1200.jpg',
+500:'https://en.numista.com/catalogue/photos/bangladesh/642fe42640e696.15636740-original.jpg',
+200:'https://katzauction.b-cdn.net/imgs/97/97P_IK94.jpg',
+100:'https://en.numista.com/sales_archive/pictures/667bcadf65538.jpg',
+50:'https://www.banknoteworld.com/images/product/Bangladesh%2050%20Taka%20Banknote%2C%202022%2C%20P-56Ac%2C%20UNC.jpg',
+20:'https://www.banknoteworld.com/images/product/Bangladesh%2020%20Taka%20Banknote%2C%202022%2C%20P-55ak.2%2C%20UNC.jpg',
+10:'https://i.ebayimg.com/images/g/IqAAAeSwWflppP9q/s-l1200.jpg',
+5:'https://i.ebayimg.com/images/g/OpgAAeSwmnlpdGZs/s-l1200.jpg',
+2:'https://en.numista.com/sales_archive/pictures/67c02a123f89b.jpg'
+};
+const $=id=>document.getElementById(id);
+let lang='bn', counts=Object.fromEntries(values.map(v=>[v,0]));
+const fmt=n=>new Intl.NumberFormat(lang==='bn'?'bn-BD':'en-US').format(n);
+function dateText(){return new Intl.DateTimeFormat(lang==='bn'?'bn-BD':'en-GB',{day:'2-digit',month:'long',year:'numeric'}).format(new Date())}
+function renderNotes(){
+ $('notes').innerHTML='';
+ values.forEach(v=>{
+  const row=document.createElement('div');row.className='note';
+  row.innerHTML=`<div class="note-photo-wrap"><img class="note-photo" src="${noteImages[v]}" alt="৳ ${v} বাংলাদেশি নোট" loading="lazy"><small>৳ ${v}</small></div><input type="number" min="0" step="1" inputmode="numeric" aria-label="${v} taka note count" placeholder="${lang==='bn'?'সংখ্যা':'Count'}" value="${counts[v]||''}"><div class="amount" id="amt${v}">৳ ${fmt((counts[v]||0)*v)}</div>`;
+  const input=row.querySelector('input');input.addEventListener('input',()=>{counts[v]=Math.max(0,Math.floor(Number(input.value)||0));updateTotal()});
+  $('notes').appendChild(row);
+ });
+ updateTotal();
+}
+function totalValue(){return values.reduce((s,v)=>s+(counts[v]||0)*v,0)}
+function updateTotal(){values.forEach(v=>{const el=$('amt'+v);if(el)el.textContent='৳ '+fmt((counts[v]||0)*v)});$('total').textContent='৳ '+fmt(totalValue())}
+function getHistory(){try{return JSON.parse(localStorage.getItem('bdMoneyHistory')||'[]')}catch(e){return []}}
+function setHistory(a){localStorage.setItem('bdMoneyHistory',JSON.stringify(a))}
+function drawHistory(){
+ const h=getHistory();$('historyList').className=h.length?'':'empty';
+ if(!h.length){$('historyList').textContent=lang==='bn'?'এখনো কোনো হিসাব সংরক্ষণ করা হয়নি।':'No saved calculations yet.';return}
+ $('historyList').innerHTML=h.slice().reverse().map(x=>`<div class="entry"><strong>${x.date}</strong><br>${lang==='bn'?'মোট':'Total'}: <b>৳ ${fmt(x.total)}</b> · ${lang==='bn'?'নোট':'Notes'}: ${values.reduce((s,v)=>s+(x.counts[v]||0),0)}</div>`).join('');
+}
+function save(){const item={date:dateText(),iso:new Date().toISOString(),counts:{...counts},total:totalValue()};const h=getHistory();h.push(item);setHistory(h);drawHistory();alert(lang==='bn'?'হিসাব সংরক্ষণ হয়েছে।':'Calculation saved.')}
+function clearAll(){if(!confirm(lang==='bn'?'সব নোটের সংখ্যা মুছে ফেলবেন?':'Clear all note counts?'))return;counts=Object.fromEntries(values.map(v=>[v,0]));renderNotes()}
+function exportJpg(){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');canvas.width=1000;canvas.height=1250;
+ ctx.fillStyle='#fff5fa';ctx.fillRect(0,0,1000,1250);
+ ctx.fillStyle='#e85b9b';ctx.fillRect(0,0,1000,170);
+ ctx.fillStyle='white';ctx.font='bold 42px sans-serif';ctx.fillText('Bangladesh Money Counter',55,75);
+ ctx.font='28px sans-serif';ctx.fillText(dateText(),55,125);
+ ctx.fillStyle='#4a3040';ctx.font='bold 32px sans-serif';ctx.fillText(lang==='bn'?'নোটের হিসাব':'Denomination breakdown',55,230);
+ let y=300;values.forEach(v=>{ctx.fillStyle='#f8d7e7';ctx.fillRect(55,y-42,890,72);ctx.fillStyle='#7e3157';ctx.font='bold 30px sans-serif';ctx.fillText('৳ '+v,80,y+5);ctx.fillStyle='#493541';ctx.font='28px sans-serif';ctx.fillText('× '+(counts[v]||0),360,y+5);ctx.textAlign='right';ctx.fillText('৳ '+((counts[v]||0)*v).toLocaleString('en-US'),900,y+5);ctx.textAlign='left';y+=88});
+ ctx.fillStyle='#e85b9b';ctx.fillRect(55,1110,890,95);ctx.fillStyle='white';ctx.font='bold 34px sans-serif';ctx.fillText(lang==='bn'?'সর্বমোট টাকা':'GRAND TOTAL',80,1168);ctx.textAlign='right';ctx.font='bold 42px sans-serif';ctx.fillText('৳ '+totalValue().toLocaleString('en-US'),910,1172);
+ const a=document.createElement('a');a.download='Bangladesh-Money-Counter.jpg';a.href=canvas.toDataURL('image/jpeg',.94);a.click();
+}
+function setLanguage(){const bn=lang==='bn';$('langBtn').textContent=bn?'English':'বাংলা';$('subtitle').textContent=bn?'বাংলাদেশি নোট গণনাকারী':'Bangladeshi Banknote Calculator';$('dateLabel').textContent=bn?'আজকের তারিখ':'Today’s Date';$('countTitle').textContent=bn?'নোটের সংখ্যা লিখুন':'Enter number of notes';$('totalLabel').textContent=bn?'সর্বমোট টাকা':'Grand Total';$('saveBtn').textContent=bn?'💾 সেভ করুন':'💾 Save';$('jpgBtn').textContent=bn?'⬇ JPG ডাউনলোড':'⬇ Download JPG';$('clearBtn').textContent=bn?'✕ সব ক্লিয়ার করুন':'✕ Clear All';$('historyTitle').textContent=bn?'সংরক্ষিত হিসাব':'Saved History';$('clearHistoryBtn').textContent=bn?'হিস্টরি মুছুন':'Clear History';$('hint').textContent=bn?'আপনার হিসাব এই মোবাইলের ব্রাউজারেই সংরক্ষিত থাকবে।':'Your saved calculations stay in this browser on this device.';$('today').textContent=dateText();renderNotes();drawHistory()}
+$('langBtn').onclick=()=>{lang=lang==='bn'?'en':'bn';setLanguage()};
+$('saveBtn').onclick=save;$('jpgBtn').onclick=exportJpg;$('clearBtn').onclick=clearAll;
+$('clearHistoryBtn').onclick=()=>{if(confirm(lang==='bn'?'সব সংরক্ষিত হিসাব মুছবেন?':'Delete all saved history?')){localStorage.removeItem('bdMoneyHistory');drawHistory()}};
+$('today').textContent=dateText();renderNotes();drawHistory();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
